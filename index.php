@@ -5,8 +5,8 @@ session_start();
 $genres = ["Fiction", "Non-Fiction", "Science", "History", "Biography", "Technology"];
 
 // Sample books
-if (!isset($_SESSION['books'])) {//     وبدخل trueلكن نعكس لتصبح booksلا تحتوي على    SESSION[''] في اول مرة تكون المصفوفة 
-      $_SESSION['books'] = [// SESSION['books']نعرف 
+if (!isset($_SESSION['books']) || !is_array($_SESSION['books']) || count($_SESSION['books']) == 0)  {//     وبدخل trueلكن نعكس لتصبح booksلا تحتوي على    SESSION[''] في اول مرة تكون المصفوفة 
+      $_SESSION['books'] = [
 
     ["id"=>1,"title"=>"Clean Code","author"=>"Robert Martin","genre"=>"Technology","year"=>2008,"pages"=>464],
     ["id"=>2,"title"=>"Atomic Habits","author"=>"James Clear","genre"=>"Non-Fiction","year"=>2018,"pages"=>320],
@@ -45,8 +45,8 @@ break;
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if(isset($_POST['delete_id'])){
-        $editId=(int)$_POST['delete_id'];
-        array_filter($_SESSION['books'],function()use($deleteId){// تسمح لنا باستخدام المتغير الي خارج الدالة :use تعني دالة بدون اسم و  :function 
+        $deleteId =(int)$_POST['delete_id'];
+        $_SESSION['books']=array_filter($_SESSION['books'],function($book)use($deleteId){// تسمح لنا باستخدام المتغير الي خارج الدالة :use تعني دالة بدون اسم و  :function 
             return $book['id']!= $deleteId;
         });
         $_SESSION['books'] = array_values($_SESSION['books']);// لاننا احتفظنا بلعناصر التي لا تسواي الاي دي المحذوف هنا نقوم بترتيب الاندكس
@@ -87,12 +87,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         foreach($_SESSION['books']as $index=>$book){
             if($book['id']==$updatid){
                 $_SESSION['books'][$index]=[
-     "id"=>$updatid,
-    "title"=>$book['title'],
-    "author"=>$book['author'],
-    "genre"=>$book['genre'],
-    "year"=>$book['year'],
-    "pages"=>$book['pages']
+                "id" => $updatid,
+                "title" => $submittedData["title"],
+                "author" => $submittedData["author"],
+                "genre" => $submittedData["genre"],
+                "year" => $submittedData["year"],
+                "pages" => $submittedData["pages"]
                 ];
                 break;
             }
@@ -100,22 +100,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 $_SESSION["success"]="book is update ";
 
       }else{
-         $maxId = max(array_column($books, "id"));
+         $maxId = max(array_column($_SESSION['books'], "id"));
         $newId = $maxId + 1;
-        $books[] = [
+       $_SESSION['books'][] = [
             "id"=>$newId,
             "title"=>$submittedData["title"],
             "author"=>$submittedData["author"],
             "genre"=>$submittedData["genre"],
             "year"=>$submittedData["year"],
             "pages"=>$submittedData["pages"]
-        ];
-    }
-}
-$_SESSION['books'] = $books;
+        ];        
         $_SESSION["success"] = "Book added successfully!";
         header("Location: index.php");
         exit;
+    }
+}
 }
 
 ?>
@@ -126,6 +125,7 @@ $_SESSION['books'] = $books;
 
     <!-- Bootstrap CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
 </head>
 
 <body>
@@ -134,7 +134,7 @@ $_SESSION['books'] = $books;
 <div class="row"> <!-- ننشئ صف-->
 <div class="col-md-5"><!-- عمود الاول داخل الصف -->
 
-    <h3><?php $editMode ?'Edit Book':'Add Book'?></h3>
+    <h3><?php echo $editMode ?'Edit Book':'Add Book'?></h3>
 
     <!-- اذا قيمة ال session["success"] -->
     <?php if(isset($_SESSION["success"])): ?>
@@ -157,7 +157,7 @@ $_SESSION['books'] = $books;
 
 
 
-        <!-- Title -->
+        
         <div class="mb-3"><!-- margin buttom =3 -->
             <label class="form-label">Title</label>
             <input name="title" class="form-control <?php echo isset($errors['title'])?'is-invalid':'';?>"
@@ -169,14 +169,12 @@ $_SESSION['books'] = $books;
 
 
 
-        <!-- Author -->
         <div class="mb-3">
             <label class="form-label">Author</label>
             <input name="author" class="form-control <?php echo isset($errors['author'])?'is-invalid':'';?>" value="<?php echo isset($submittedData['author'])?$submittedData['author']:'';?>"> 
             <div class="invalid-feedback"><?php echo isset($errors['author'])?$errors['author']:'';  ?></div>
         </div>
 
-        <!-- Genre -->
         <div class="mb-3">
             <label class="form-label">Genre</label>
             <select name="genre" class="form-control <?php echo isset($errors['genre'])?'is-invalid':'' ?>">
@@ -190,7 +188,6 @@ $_SESSION['books'] = $books;
             <div class="invalid-feedback"><?php echo isset($errors['genre'])?$errors['genre'] : '' ?></div>
         </div>
 
-        <!-- Year -->
         <div class="mb-3">
             <label class="form-label">Year</label>
             <input name="year" class="form-control <?php echo isset($errors['year'])?'is-invalid':'' ?>"
@@ -198,7 +195,6 @@ $_SESSION['books'] = $books;
             <div class="invalid-feedback"><?php echo isset($errors['year'])?$errors['year']:'' ?></div>
         </div>
 
-        <!-- Pages -->
         <div class="mb-3">
             <label class="form-label">Pages</label>
             <input name="pages" class="form-control <?php echo isset($errors['pages'])?'is-invalid':'' ?>"
@@ -285,6 +281,17 @@ $_SESSION['books'] = $books;
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    const deleteModal = document.getElementById('deleteModal');
+    deleteModal.addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;      // الزر الذي فتح المودال
+        const bookId = button.getAttribute('data-id');
+        const hiddenInput = document.getElementById('delete_id');
+        hiddenInput.value = bookId;
+    });
+
+</script>
 
 </body>
 </html>
